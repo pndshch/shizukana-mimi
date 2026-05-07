@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#06101f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>しずかな耳 / Quiet Ears</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#06101f;color:#f5f0e1;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;font-weight:500;letter-spacing:.02em;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  #app{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+  section[hidden]{display:none}
+
+  /* INTRO */
+  #intro h1{font-size:clamp(40px,11vw,72px);font-weight:800;letter-spacing:.05em;color:#f5f0e1;text-shadow:0 0 30px rgba(255,230,150,.25);margin-bottom:8px}
+  #intro .sub{font-size:clamp(14px,3.5vw,18px);color:#a8b8d4;margin-bottom:36px;letter-spacing:.1em}
+  #intro p.lead{font-size:clamp(16px,4.2vw,22px);line-height:1.7;margin-bottom:40px;max-width:340px}
+  #intro .icon{font-size:64px;margin-bottom:16px;filter:drop-shadow(0 0 20px rgba(255,230,150,.4))}
+  #start{appearance:none;border:none;background:linear-gradient(135deg,#ffe28a,#ffb84a);color:#3a2410;font-size:clamp(20px,5.5vw,26px);font-weight:800;padding:18px 44px;border-radius:60px;cursor:pointer;box-shadow:0 8px 30px rgba(255,200,100,.35);transition:transform .15s}
+  #start:active{transform:scale(.96)}
+  #intro .small{font-size:12px;color:#7a8aa8;margin-top:24px;max-width:280px;line-height:1.6}
+
+  /* GAME */
+  #game{justify-content:flex-end;padding:0}
+  #scene{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#0d1c38,#06101f 70%);transition:background 1.2s}
+  #scene.lit{background:radial-gradient(ellipse at 50% 30%,#1f3870,#0a1830 70%)}
+
+  .star{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;opacity:0;transition:opacity 1.5s}
+
+  #moon{position:absolute;top:18%;left:50%;transform:translateX(-50%);width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff5d4,#ffd980 60%,#ffb84a);box-shadow:0 0 0 rgba(255,220,140,0);opacity:.15;transition:opacity 1s,box-shadow 1.5s,width .8s,height .8s}
+
+  #ground{position:absolute;bottom:0;left:0;right:0;height:46%;background:linear-gradient(180deg,transparent 0%,#0a1224 30%,#060c18 100%)}
+  #grass{position:absolute;bottom:0;left:0;right:0;height:46%;background-image:radial-gradient(ellipse at 20% 100%,#1a2a48 0%,transparent 35%),radial-gradient(ellipse at 80% 100%,#1a2a48 0%,transparent 35%),radial-gradient(ellipse at 50% 100%,#1f3258 0%,transparent 40%);opacity:.7}
+
+  #tree{position:absolute;bottom:30%;left:50%;transform:translateX(-50%);width:200px;height:280px;pointer-events:none}
+  #tree svg{width:100%;height:100%;filter:drop-shadow(0 4px 20px rgba(0,0,0,.5))}
+
+  .animal{position:absolute;font-size:46px;line-height:1;opacity:0;--tx:-50%;--ty:-50%;--sc:.5;--off:14px;transform:translate(var(--tx),calc(var(--ty) + var(--off))) scale(var(--sc));transition:opacity .8s,transform .8s;filter:drop-shadow(0 2px 8px rgba(0,0,0,.6));pointer-events:none}
+  .animal.show{opacity:1;--sc:1;--off:0px}
+  .animal.hide{opacity:.15;--sc:.85;--off:8px}
+  .animal.peek{animation:peek 2.6s ease-in-out infinite}
+  @keyframes peek{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,calc(-50% - 5px)) scale(1.04)}}
+
+  .firefly{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff5a0;box-shadow:0 0 8px #ffe066,0 0 14px #ffd040;opacity:0;animation:firefly 4s ease-in-out infinite;pointer-events:none}
+  @keyframes firefly{0%,100%{opacity:0;transform:translate(0,0)}50%{opacity:.9;transform:translate(var(--dx,0),var(--dy,0))}}
+
+  /* HUD */
+  #hud{position:absolute;top:0;left:0;right:0;padding:env(safe-area-inset-top,12px) 16px 12px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;z-index:10}
+  #timer{font-size:48px;font-weight:800;color:#f5f0e1;text-shadow:0 2px 8px rgba(0,0,0,.6);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+  #timer .unit{font-size:18px;color:#a8b8d4;margin-left:4px;font-weight:600}
+  #meter{width:min(280px,70vw);height:8px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden;backdrop-filter:blur(4px)}
+  #meter-fill{height:100%;width:0%;background:linear-gradient(90deg,#86c2ff,#ffe28a);border-radius:6px;transition:width .25s,background .8s}
+  #meter-fill.warm{background:linear-gradient(90deg,#ffe28a,#ff9a4a)}
+  #status{font-size:16px;color:#a8b8d4;text-shadow:0 1px 4px rgba(0,0,0,.5);letter-spacing:.05em;min-height:20px;transition:color .3s}
+  #status.warn{color:#ff9a8a}
+  #status.ok{color:#86c2ff}
+
+  /* level pulse on noise */
+  #noise-flash{position:absolute;inset:0;background:rgba(255,150,100,0);pointer-events:none;transition:background .4s;z-index:5}
+  #noise-flash.flash{background:rgba(255,150,100,.18);transition:background .08s}
+
+  /* breathing dot */
+  #breath{position:absolute;bottom:18%;left:50%;transform:translateX(-50%);width:14px;height:14px;background:radial-gradient(circle,#86c2ff,rgba(134,194,255,0));border-radius:50%;animation:breath 4.5s ease-in-out infinite;pointer-events:none;opacity:.4}
+  @keyframes breath{0%,100%{transform:translateX(-50%) scale(.8);opacity:.3}50%{transform:translateX(-50%) scale(1.6);opacity:.7}}
+
+  /* RESULT */
+  #result{padding:24px;background:radial-gradient(ellipse at 50% 30%,#1a2c4a,#06101f 70%)}
+  #result h2{font-size:clamp(34px,9vw,52px);margin-bottom:14px;font-weight:800;letter-spacing:.04em}
+  #result .subtitle{font-size:clamp(15px,3.8vw,18px);color:#a8b8d4;margin-bottom:32px;line-height:1.7;max-width:340px}
+  #result-animals{font-size:36px;margin-bottom:24px;letter-spacing:8px;line-height:1.4;max-width:90vw}
+  #result-stats{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-bottom:32px;font-size:14px}
+  .stat{background:rgba(255,255,255,.05);border-radius:14px;padding:14px 20px;min-width:110px}
+  .stat .v{font-size:24px;font-weight:800;color:#ffe28a;display:block;line-height:1.2}
+  .stat .l{font-size:11px;color:#7a8aa8;letter-spacing:.1em;display:block;margin-top:2px}
+  #replay-area{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+  #replay-area button{appearance:none;border:none;font-family:inherit;cursor:pointer;font-weight:700;font-size:15px;padding:14px 22px;border-radius:30px;transition:transform .15s}
+  #replay-area button:active{transform:scale(.95)}
+  #replay{background:linear-gradient(135deg,#86c2ff,#5a9cef);color:#0a1830;box-shadow:0 6px 20px rgba(134,194,255,.3)}
+  #restart{background:rgba(255,255,255,.08);color:#f5f0e1;border:1px solid rgba(255,255,255,.18)}
+  #replay-hint{font-size:12px;color:#7a8aa8;margin-top:8px;line-height:1.6;max-width:300px}
+
+  #waveform{width:min(320px,80vw);height:48px;margin:14px auto 0;display:none}
+  #waveform.shown{display:block}
+
+  /* lang */
+  .lang-btn{position:fixed;top:env(safe-area-inset-top,12px);right:14px;z-index:50;background:rgba(255,255,255,.08);color:#f5f0e1;border:1px solid rgba(255,255,255,.18);padding:6px 12px;border-radius:20px;font-size:12px;font-family:inherit;cursor:pointer;backdrop-filter:blur(8px)}
+  .home-link{position:fixed;top:env(safe-area-inset-top,12px);left:14px;z-index:50;color:#f5f0e1;text-decoration:none;font-size:14px;background:rgba(255,255,255,.08);padding:6px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px)}
+  [hidden]{display:none!important}
+
+  @media (max-height:600px){
+    #intro .icon{font-size:48px;margin-bottom:8px}
+    #intro p.lead{margin-bottom:24px}
+    #tree{height:220px;width:160px}
+  }
+</style>
+</head>
+<body>
+<a class="home-link" href="https://pndshch.github.io/" id="homeLink">← もどる</a>
+<button class="lang-btn" id="langBtn">EN</button>
+
+<div id="app">
+
+  <!-- INTRO -->
+  <section id="intro">
+    <div class="icon">🦔</div>
+    <h1 data-i18n="title">しずかな耳</h1>
+    <div class="sub" data-i18n="subtitle">SHIZUKANA MIMI · Quiet Ears</div>
+    <p class="lead" data-i18n="lead">1ぷん だけ、<br>しずかに できるかな?<br>どうぶつたちが あそびに くるよ。</p>
+    <button id="start" data-i18n="start">▶ はじめる</button>
+    <p class="small" data-i18n="permNote">マイクで まわりの おとを ききます。<br>4〜8さい・ほごしゃと いっしょに あそんでね。</p>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" hidden>
+    <div id="scene">
+      <div id="moon"></div>
+      <div id="ground"></div>
+      <div id="grass"></div>
+      <div id="tree">
+        <svg viewBox="0 0 200 280" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+          <ellipse cx="100" cy="280" rx="92" ry="14" fill="#0a1426" opacity=".6"/>
+          <path d="M94,280 L94,180 Q94,160 90,150 L88,140 L94,140 L96,150 Q100,160 100,170 L100,280 Z" fill="#1a2440"/>
+          <path d="M100,280 L100,170 Q100,160 104,150 L106,140 L112,140 L110,150 Q106,160 106,170 L106,280 Z" fill="#15202e"/>
+          <ellipse cx="60" cy="120" rx="42" ry="34" fill="#1c2c44"/>
+          <ellipse cx="140" cy="115" rx="44" ry="38" fill="#172539"/>
+          <ellipse cx="100" cy="80" rx="50" ry="40" fill="#1c2c44"/>
+          <ellipse cx="80" cy="100" rx="34" ry="28" fill="#1f3050"/>
+          <ellipse cx="125" cy="105" rx="36" ry="30" fill="#172539"/>
+        </svg>
+      </div>
+      <div id="breath"></div>
+      <div id="noise-flash"></div>
+    </div>
+    <div id="hud">
+      <div id="timer"><span id="timer-num">60</span><span class="unit" data-i18n="sec">びょう</span></div>
+      <div id="meter"><div id="meter-fill"></div></div>
+      <div id="status" data-i18n="statusReady">きをつけて、しずかに…</div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" hidden>
+    <h2 id="result-title" data-i18n="resultSuccess">せいこう!</h2>
+    <p class="subtitle" id="result-sub" data-i18n="resultSubSuccess">どうぶつたちが、ぜんぶ あつまったよ。<br>きみの しずけさが、きこえる せかいに なった。</p>
+    <div id="result-animals"></div>
+    <div id="result-stats">
+      <div class="stat"><span class="v" id="stat-quiet">0</span><span class="l" data-i18n="statQuiet">しずか びょう</span></div>
+      <div class="stat"><span class="v" id="stat-streak">0</span><span class="l" data-i18n="statStreak">いちばん ながい</span></div>
+      <div class="stat"><span class="v" id="stat-noise">0</span><span class="l" data-i18n="statNoise">おと の かいすう</span></div>
+    </div>
+    <div id="replay-area">
+      <button id="replay" data-i18n="replay">▶ ろくおんを きく</button>
+      <button id="restart" data-i18n="restart">もういちど</button>
+    </div>
+    <p id="replay-hint" data-i18n="replayHint">ろくおんは あなたの きかいの なかにだけ のこります。<br>とじると きえます。</p>
+    <canvas id="waveform"></canvas>
+  </section>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+// ---------- i18n ----------
+const I18N = {
+  ja: {
+    title: "しずかな耳",
+    subtitle: "SHIZUKANA MIMI · Quiet Ears",
+    lead: "1ぷん だけ、<br>しずかに できるかな?<br>どうぶつたちが あそびに くるよ。",
+    start: "▶ はじめる",
+    permNote: "マイクで まわりの おとを ききます。<br>4〜8さい・ほごしゃと いっしょに あそんでね。",
+    sec: "びょう",
+    statusCalibrating: "シーッ… おへやの おとを きいてるよ",
+    statusReady: "しずかに… みみを すませて",
+    statusOk: "じょうずに しずかだね",
+    statusWarn: "おとが したよ。もういちど しずかに",
+    statusGreat: "もうすこし!",
+    resultSuccess: "せいこう!",
+    resultSubSuccess: "どうぶつたちが、ぜんぶ あつまったよ。<br>きみの しずけさが、きこえる せかいに なった。",
+    resultPartial: "あつまったよ",
+    resultSubPartial: "{n}ひきの どうぶつが あそびに きたよ。<br>もういちど ためしてみる?",
+    statQuiet: "しずか びょう",
+    statStreak: "いちばん ながい",
+    statNoise: "おと の かいすう",
+    replay: "▶ ろくおんを きく",
+    stopReplay: "■ とめる",
+    restart: "もういちど",
+    replayHint: "ろくおんは あなたの きかいの なかにだけ のこります。<br>とじると きえます。",
+    micError: "マイクの きょかが ひつようです。せっていを みなおしてね。",
+    home: "← もどる"
+  },
+  en: {
+    title: "Quiet Ears",
+    subtitle: "SHIZUKANA MIMI · A listening game",
+    lead: "Can you stay quiet<br>for one whole minute?<br>The animals will come.",
+    start: "▶ Start",
+    permNote: "Uses the mic to listen to the room.<br>For ages 4–8 with a grown-up.",
+    sec: "sec",
+    statusCalibrating: "Shhh… listening to your room",
+    statusReady: "Quiet now… open your ears",
+    statusOk: "Beautifully quiet",
+    statusWarn: "A sound. Try quiet again.",
+    statusGreat: "Almost there!",
+    resultSuccess: "You did it!",
+    resultSubSuccess: "Every animal came to listen.<br>Your silence has a sound.",
+    resultPartial: "Some came",
+    resultSubPartial: "{n} animals came to listen.<br>Want to try again?",
+    statQuiet: "QUIET SEC",
+    statStreak: "LONGEST RUN",
+    statNoise: "SOUND EVENTS",
+    replay: "▶ Hear the recording",
+    stopReplay: "■ Stop",
+    restart: "Again",
+    replayHint: "The recording stays only on your device.<br>It is gone when you close this page.",
+    micError: "Microphone permission is needed.",
+    home: "← Back"
+  }
+};
+let lang = (navigator.language||"ja").startsWith("en") ? "en" : "ja";
+const $ = q => document.querySelector(q);
+const $$ = q => document.querySelectorAll(q);
+function applyI18n(){
+  const t = I18N[lang];
+  $$("[data-i18n]").forEach(el => {
+    const key = el.dataset.i18n;
+    if (t[key]) el.innerHTML = t[key];
+  });
+  document.documentElement.lang = lang;
+  $("#langBtn").textContent = lang === "ja" ? "EN" : "JP";
+  $("#homeLink").textContent = t.home;
+}
+$("#langBtn").addEventListener("click", () => { lang = lang==="ja"?"en":"ja"; applyI18n(); });
+applyI18n();
+
+// ---------- game state ----------
+const GAME_DURATION = 60;     // seconds of silence needed
+const CALIBRATION = 3;        // seconds to learn baseline
+const FRAME_DT = 1/60;        // assumed
+let audioCtx, analyser, micStream, source;
+let recorder, recordedBlob;
+let recordedChunks = [];
+let dataArr;
+let baselineRms = 0.005;
+let threshold = 0.02;
+let silenceCredit = 0;
+let elapsed = 0;
+let calibSamples = [];
+let inCalib = false;
+let phase = "idle";           // idle | calib | play | done
+let startTs = 0;
+let longestStreak = 0, currentStreak = 0;
+let noiseCount = 0;
+let prevAbove = false;
+let aboveStreakFrames = 0;
+let lastFrame = 0;
+
+const ANIMALS = [
+  {emo:"🦔", at:0.10, x:22, y:76},
+  {emo:"🐰", at:0.22, x:76, y:78},
+  {emo:"🦉", at:0.34, x:50, y:54},
+  {emo:"🐱", at:0.47, x:14, y:88},
+  {emo:"🦊", at:0.60, x:84, y:88},
+  {emo:"🐢", at:0.74, x:33, y:90},
+  {emo:"🦌", at:0.88, x:65, y:68},
+];
+
+// ---------- scene setup ----------
+const scene = $("#scene"), sceneEl = scene;
+function spawnStars(){
+  const n = 60;
+  for(let i=0;i<n;i++){
+    const s = document.createElement("div");
+    s.className = "star";
+    s.style.left = Math.random()*100 + "%";
+    s.style.top = (Math.random()*48) + "%";
+    s.style.width = s.style.height = (1 + Math.random()*1.6) + "px";
+    s.dataset.threshold = (0.10 + Math.random()*0.85).toFixed(2);
+    scene.appendChild(s);
+  }
+}
+function spawnFireflies(){
+  for(let i=0;i<8;i++){
+    const f = document.createElement("div");
+    f.className = "firefly";
+    f.style.left = (15 + Math.random()*70) + "%";
+    f.style.top = (50 + Math.random()*30) + "%";
+    f.style.setProperty("--dx", (Math.random()*30 - 15) + "px");
+    f.style.setProperty("--dy", -(10 + Math.random()*30) + "px");
+    f.style.animationDelay = (Math.random()*4) + "s";
+    f.dataset.threshold = "0.66";
+    f.style.display = "none";
+    scene.appendChild(f);
+  }
+}
+function spawnAnimals(){
+  ANIMALS.forEach((a,i) => {
+    const el = document.createElement("div");
+    el.className = "animal";
+    el.textContent = a.emo;
+    el.style.left = a.x + "%";
+    el.style.top = a.y + "%";
+    el.dataset.idx = i;
+    scene.appendChild(el);
+    a.el = el;
+  });
+}
+spawnStars(); spawnFireflies(); spawnAnimals();
+
+// ---------- audio init ----------
+async function initAudio(){
+  micStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") await audioCtx.resume();
+  source = audioCtx.createMediaStreamSource(micStream);
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 1024;
+  source.connect(analyser);
+  dataArr = new Float32Array(analyser.fftSize);
+
+  // recorder for replay
+  try {
+    const types = ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg"];
+    let mime = "";
+    for (const t of types) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) { mime = t; break; }
+    recorder = mime ? new MediaRecorder(micStream, {mimeType:mime}) : new MediaRecorder(micStream);
+    recorder.ondataavailable = e => { if (e.data && e.data.size) recordedChunks.push(e.data); };
+    recorder.onstop = () => {
+      if (recordedChunks.length) recordedBlob = new Blob(recordedChunks, {type: recorder.mimeType || "audio/webm"});
+    };
+  } catch(e) { recorder = null; }
+}
+
+function rmsNow(){
+  if (!analyser) return 0;
+  analyser.getFloatTimeDomainData(dataArr);
+  let sum = 0;
+  for (let i=0;i<dataArr.length;i++) sum += dataArr[i]*dataArr[i];
+  return Math.sqrt(sum/dataArr.length);
+}
+
+// ---------- progress visuals ----------
+function updateScene(progress){
+  const moon = $("#moon");
+  moon.style.opacity = (0.15 + progress*0.85).toFixed(3);
+  const sz = 60 + progress*40;
+  moon.style.width = moon.style.height = sz + "px";
+  moon.style.boxShadow = `0 0 ${20+progress*60}px rgba(255,220,140,${.2+progress*.5})`;
+  if (progress > 0.3) sceneEl.classList.add("lit"); else sceneEl.classList.remove("lit");
+
+  $$(".star").forEach(s => {
+    const t = parseFloat(s.dataset.threshold);
+    s.style.opacity = progress >= t ? (.4 + Math.random()*0.5) : 0;
+  });
+  $$(".firefly").forEach(f => {
+    const t = parseFloat(f.dataset.threshold);
+    f.style.display = progress >= t ? "block" : "none";
+  });
+
+  // animals
+  ANIMALS.forEach(a => {
+    if (!a.el) return;
+    if (progress >= a.at){
+      if (!a.el.classList.contains("show")){
+        a.el.classList.add("show","peek");
+      }
+      a.el.classList.remove("hide");
+    } else if (a.el.classList.contains("show")){
+      // hide if dropped well below
+      a.el.classList.add("hide");
+    }
+  });
+}
+
+function flashNoise(){
+  const f = $("#noise-flash");
+  f.classList.add("flash");
+  setTimeout(() => f.classList.remove("flash"), 200);
+  // animals briefly tuck
+  ANIMALS.forEach(a => {
+    if (a.el && a.el.classList.contains("show")){
+      a.el.classList.add("hide");
+      clearTimeout(a._t);
+      a._t = setTimeout(() => { a.el.classList.remove("hide"); }, 1400);
+    }
+  });
+}
+
+// ---------- main loop ----------
+function setStatus(text, cls){
+  const s = $("#status");
+  s.classList.remove("warn","ok");
+  if (cls) s.classList.add(cls);
+  s.innerHTML = text;
+}
+
+function tick(now){
+  if (phase === "idle" || phase === "done") return;
+  if (!lastFrame) lastFrame = now;
+  const dt = Math.min(0.1, (now - lastFrame) / 1000);
+  lastFrame = now;
+  const rms = rmsNow();
+
+  if (phase === "calib"){
+    calibSamples.push(rms);
+    elapsed += dt;
+    const remain = Math.max(0, CALIBRATION - elapsed);
+    setStatus(I18N[lang].statusCalibrating);
+    $("#timer-num").textContent = Math.ceil(remain);
+    if (elapsed >= CALIBRATION){
+      // baseline = median of samples
+      const sorted = calibSamples.slice().sort((a,b)=>a-b);
+      const med = sorted[Math.floor(sorted.length*0.5)] || 0.005;
+      baselineRms = med;
+      // threshold: 4x baseline, but never tighter than 0.012, never looser than 0.06
+      threshold = Math.max(0.012, Math.min(0.06, baselineRms * 4 + 0.008));
+      phase = "play"; elapsed = 0;
+      $("#meter-fill").classList.add("warm");
+      try { recorder && recorder.start(200); } catch(e){}
+      requestAnimationFrame(tick);
+      return;
+    }
+    requestAnimationFrame(tick);
+    return;
+  }
+
+  // play
+  const above = rms > threshold;
+  if (above){
+    aboveStreakFrames++;
+    // count noise event (debounced: needs 4 consecutive above-frames to count)
+    if (aboveStreakFrames === 4) noiseCount++;
+    if (aboveStreakFrames >= 2){
+      // penalty: lose silence credit faster
+      silenceCredit = Math.max(0, silenceCredit - dt * 1.6);
+      currentStreak = 0;
+      if (aboveStreakFrames === 4) flashNoise();
+      setStatus(I18N[lang].statusWarn, "warn");
+    }
+  } else {
+    if (aboveStreakFrames > 0 && prevAbove){
+      // just transitioned back to silence
+    }
+    aboveStreakFrames = 0;
+    silenceCredit = Math.min(GAME_DURATION, silenceCredit + dt);
+    currentStreak += dt;
+    if (currentStreak > longestStreak) longestStreak = currentStreak;
+    const progress = silenceCredit / GAME_DURATION;
+    if (progress > 0.85) setStatus(I18N[lang].statusGreat, "ok");
+    else if (progress > 0.05) setStatus(I18N[lang].statusOk, "ok");
+    else setStatus(I18N[lang].statusReady);
+  }
+  prevAbove = above;
+
+  const progress = silenceCredit / GAME_DURATION;
+  $("#meter-fill").style.width = (progress*100).toFixed(1) + "%";
+  const remain = Math.max(0, Math.ceil(GAME_DURATION - silenceCredit));
+  $("#timer-num").textContent = remain;
+  updateScene(progress);
+
+  if (silenceCredit >= GAME_DURATION){
+    finish(true);
+    return;
+  }
+  // also a hard cap: stop after 3*GAME_DURATION wall time even if not done (~3 min)
+  elapsed += dt;
+  if (elapsed > GAME_DURATION * 3.5){
+    finish(false);
+    return;
+  }
+  requestAnimationFrame(tick);
+}
+
+function finish(success){
+  phase = "done";
+  try { recorder && recorder.state !== "inactive" && recorder.stop(); } catch(e){}
+  setTimeout(showResult.bind(null, success), 250);
+}
+
+function showResult(success){
+  $("#game").hidden = true;
+  $("#result").hidden = false;
+  const t = I18N[lang];
+  const won = silenceCredit >= GAME_DURATION;
+  $("#result-title").textContent = won ? t.resultSuccess : t.resultPartial;
+  // earned animals
+  const progress = silenceCredit / GAME_DURATION;
+  const earned = ANIMALS.filter(a => progress >= a.at);
+  $("#result-animals").textContent = earned.length ? earned.map(a=>a.emo).join(" ") : "🌙";
+  if (!won){
+    $("#result-sub").innerHTML = t.resultSubPartial.replace("{n}", earned.length);
+  } else {
+    $("#result-sub").innerHTML = t.resultSubSuccess;
+  }
+  $("#stat-quiet").textContent = Math.round(silenceCredit);
+  $("#stat-streak").textContent = Math.round(longestStreak);
+  $("#stat-noise").textContent = noiseCount;
+  // hide replay if no recording
+  $("#replay").style.display = recordedChunks.length ? "" : "none";
+}
+
+// ---------- replay ----------
+let replayAudio = null;
+$("#replay").addEventListener("click", async () => {
+  const t = I18N[lang];
+  const btn = $("#replay");
+  if (replayAudio && !replayAudio.paused){
+    replayAudio.pause(); replayAudio.currentTime = 0;
+    btn.innerHTML = t.replay;
+    return;
+  }
+  if (!recordedBlob && recordedChunks.length){
+    recordedBlob = new Blob(recordedChunks, {type:"audio/webm"});
+  }
+  if (!recordedBlob) return;
+  const url = URL.createObjectURL(recordedBlob);
+  if (replayAudio){ try{ replayAudio.pause(); }catch(e){} }
+  replayAudio = new Audio(url);
+  replayAudio.onended = () => { btn.innerHTML = t.replay; };
+  replayAudio.onpause = () => { btn.innerHTML = t.replay; };
+  replayAudio.play().then(() => { btn.innerHTML = t.stopReplay; }).catch(()=>{});
+  drawWaveform();
+});
+
+function drawWaveform(){
+  const c = $("#waveform");
+  c.classList.add("shown");
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.offsetWidth, h = c.offsetHeight;
+  c.width = w*dpr; c.height = h*dpr;
+  const ctx = c.getContext("2d");
+  ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,w,h);
+  // simple animated bars driven by replayAudio via webaudio analyser
+  if (!audioCtx || !replayAudio) return;
+  let waveSrc;
+  try {
+    waveSrc = audioCtx.createMediaElementSource(replayAudio);
+  } catch(e){ return; }
+  const an = audioCtx.createAnalyser();
+  an.fftSize = 256;
+  waveSrc.connect(an); waveSrc.connect(audioCtx.destination);
+  const buf = new Uint8Array(an.frequencyBinCount);
+  function draw(){
+    if (replayAudio.paused) { ctx.clearRect(0,0,w,h); return; }
+    requestAnimationFrame(draw);
+    an.getByteFrequencyData(buf);
+    ctx.clearRect(0,0,w,h);
+    const bars = 40;
+    const bw = w/bars - 2;
+    for (let i=0;i<bars;i++){
+      const v = buf[Math.floor(i * buf.length / bars)] / 255;
+      const bh = Math.max(2, v*h*0.95);
+      const grd = ctx.createLinearGradient(0,h,0,h-bh);
+      grd.addColorStop(0,"#86c2ff"); grd.addColorStop(1,"#ffe28a");
+      ctx.fillStyle = grd;
+      ctx.fillRect(i*(bw+2), h-bh, bw, bh);
+    }
+  }
+  draw();
+}
+
+// ---------- start ----------
+$("#start").addEventListener("click", async () => {
+  $("#start").disabled = true; $("#start").style.opacity = "0.6";
+  try {
+    await initAudio();
+  } catch(e){
+    alert(I18N[lang].micError);
+    $("#start").disabled = false; $("#start").style.opacity = "1";
+    return;
+  }
+  $("#intro").hidden = true;
+  $("#game").hidden = false;
+  phase = "calib"; elapsed = 0; calibSamples = [];
+  silenceCredit = 0; longestStreak = 0; currentStreak = 0; noiseCount = 0;
+  recordedChunks = []; recordedBlob = null;
+  ANIMALS.forEach(a => { if (a.el) { a.el.classList.remove("show","peek","hide"); }});
+  lastFrame = 0;
+  requestAnimationFrame(tick);
+});
+
+$("#restart").addEventListener("click", () => {
+  $("#result").hidden = true;
+  $("#intro").hidden = false;
+  $("#start").disabled = false; $("#start").style.opacity = "1";
+  $("#meter-fill").style.width = "0%";
+  $("#meter-fill").classList.remove("warm");
+  $("#waveform").classList.remove("shown");
+  $$(".star").forEach(s => s.style.opacity = 0);
+  $$(".firefly").forEach(f => f.style.display = "none");
+  $("#moon").style.opacity = 0.15;
+  $("#moon").style.width = $("#moon").style.height = "60px";
+  sceneEl.classList.remove("lit");
+});
+
+// stop mic if user navigates away
+window.addEventListener("pagehide", () => {
+  try { micStream && micStream.getTracks().forEach(t=>t.stop()); } catch(e){}
+});
+
+// ---------- demo (for static screenshots / GIF) ----------
+const demo = new URLSearchParams(location.search).get("demo");
+if (demo !== null){
+  const d = demo;
+  if (d === "intro"){
+    // default intro
+  } else if (d === "result"){
+    $("#intro").hidden = true;
+    $("#result").hidden = false;
+    silenceCredit = 60; longestStreak = 47; noiseCount = 2;
+    showResult(true);
+  } else {
+    const p = Math.max(0, Math.min(1, parseFloat(d)));
+    $("#intro").hidden = true;
+    $("#game").hidden = false;
+    sceneEl.classList.toggle("lit", p > 0.3);
+    const moon = $("#moon");
+    moon.style.opacity = (0.15 + p*0.85).toFixed(3);
+    const sz = 60 + p*40;
+    moon.style.width = moon.style.height = sz + "px";
+    moon.style.boxShadow = `0 0 ${20+p*60}px rgba(255,220,140,${.2+p*.5})`;
+    $$(".star").forEach(s => {
+      const t = parseFloat(s.dataset.threshold);
+      s.style.opacity = p >= t ? 0.7 : 0;
+    });
+    $$(".firefly").forEach(f => {
+      const t = parseFloat(f.dataset.threshold);
+      f.style.display = p >= t ? "block" : "none";
+    });
+    ANIMALS.forEach(a => { if (a.el && p >= a.at) a.el.classList.add("show","peek"); });
+    $("#meter-fill").style.width = (p*100).toFixed(0) + "%";
+    if (p > 0.05) $("#meter-fill").classList.add("warm");
+    $("#timer-num").textContent = Math.max(0, Math.ceil(60 - p*60));
+    const status = $("#status");
+    if (p >= 1){ status.textContent = I18N[lang].statusGreat; status.classList.add("ok"); }
+    else if (p > 0.05){ status.textContent = I18N[lang].statusOk; status.classList.add("ok"); }
+    else { status.textContent = I18N[lang].statusReady; }
+  }
+}
+
+})();
+</script>
+</body>
+</html>
